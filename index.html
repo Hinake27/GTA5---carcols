@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>GTA5 全色碼烤漆查詢工具</title>
+<style>
+  :root{
+    --bg:#0f0f10;           /* 深底 */
+    --panel:#161618;        /* 卡片底 */
+    --ink:#f5f5f6;          /* 文字 */
+    --muted:#b9bcc4;        /* 次要文字 */
+    --brand:#c96a2c;        /* 楓葉橘 */
+    --brand-2:#b44416;      /* 深楓 */
+    --ring:#e0a371;         /* 重點線 */
+  }
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0; background:radial-gradient(1200px 800px at 70% -10%, rgba(255,169,95,.06), transparent 60%),
+    radial-gradient(800px 600px at 0% 100%, rgba(196,96,32,.07), transparent 60%), var(--bg);
+    color:var(--ink);
+    font: 15px/1.6 ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", Arial, sans-serif;
+  }
+  header{position:sticky;top:0;z-index:5;background:linear-gradient(180deg, rgba(15,15,16,.95), rgba(15,15,16,.65) 60%, transparent);backdrop-filter: blur(6px);}
+  .wrap{max-width:1200px;margin:0 auto;padding:18px 16px}
+  h1{margin:0 0 8px;font-size:24px;font-weight:800;letter-spacing:.5px}
+  .bar{display:grid;grid-template-columns:1fr auto auto;gap:10px;align-items:center}
+  .input, select, button{height:40px;border-radius:14px;border:1px solid #2a2a2e;background:#1a1a1e;color:var(--ink);padding:0 12px}
+  .input{width:100%}
+  .pill{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border:1px dashed #343438;border-radius:999px;color:var(--muted)}
+  .pill b{color:var(--ink)}
+  .btn{cursor:pointer;transition: transform .08s ease, box-shadow .2s ease, border-color .2s ease;}
+  .btn:hover{transform:translateY(-1px)}
+  .btn.brand{background:linear-gradient(135deg,var(--brand),var(--brand-2));border:0;color:white;box-shadow:0 8px 24px rgba(201,106,44,.25)}
+  .btn.ghost{background:#161619;border-color:#2a2a2e}
+  .btn:active{transform:translateY(0)}
+
+  main{padding:12px 16px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px}
+  .card{position:relative;border-radius:18px;background:linear-gradient(180deg,#151517,#131315);border:1px solid #222227;overflow:hidden;box-shadow:0 10px 26px rgba(0,0,0,.25)}
+  .swatch{height:110px;position:relative;isolation:isolate}
+  .shine::after{content:"";position:absolute;inset:-30% -40% auto; height:140%; transform:rotate(8deg); background:linear-gradient(90deg, transparent, rgba(255,255,255,.08), transparent); mix-blend-mode:soft-light; animation: sweep 4s linear infinite}
+  @keyframes sweep{0%{left:-80%}100%{left:120%}}
+  .spec{padding:10px 12px 12px;display:grid;gap:6px;border-top:1px solid #212126}
+  .spec h3{margin:0;font-size:14px;display:flex;justify-content:space-between;gap:8px}
+  .spec .meta{color:var(--muted);font-size:12px}
+  .tags{display:flex;gap:6px;flex-wrap:wrap}
+  .tag{font-size:11px;color:#f6eee6;background:#2b1b13;border:1px solid #3a2318;padding:4px 8px;border-radius:999px}
+  .row{display:flex;gap:8px;align-items:center}
+  .k{font-size:12px;color:var(--muted)}
+  .v{font-weight:700}
+  .copy{margin-left:auto}
+  .copy button{height:30px;border-radius:10px;border:1px solid #2a2a2e;background:#131315;color:var(--ink);padding:0 10px;cursor:pointer}
+  .copy button:hover{border-color:var(--ring)}
+
+  .toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}
+  .small{height:34px;font-size:13px}
+  .hint{color:var(--muted);font-size:12px}
+  textarea{width:100%;min-height:110px;border-radius:14px;border:1px dashed #36363a;background:#121214;color:var(--ink);padding:10px 12px}
+  details{background:#131316;border:1px solid #27272c;border-radius:14px;padding:12px}
+  details>summary{cursor:pointer;list-style:none}
+  details>summary::-webkit-details-marker{display:none}
+  .footer{opacity:.7;font-size:12px;margin:24px 0}
+
+  .badge{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.5);color:#fff;border:1px solid rgba(255,255,255,.1);padding:4px 8px;border-radius:999px;font-size:11px;backdrop-filter: blur(2px)}
+  .empty{opacity:.7;text-align:center;padding:40px 8px}
+  .link{color:#ffb079;text-decoration:none;border-bottom:1px dashed #5a2d12}
+</style>
+</head>
+<body>
+  <header>
+    <div class="wrap">
+      <h1>GTA5 全色碼烤漆查詢工具 <span class="pill">已內建 <b id="count">0</b> 色</span></h1>
+      <div class="bar">
+        <input id="q" class="input" placeholder="搜尋：色名、ID、HEX、RGB（支援 111 / #ffffff / 255,255,255）" />
+        <select id="group" class="btn ghost">
+          <option value="">全部類別</option>
+          <option value="金屬">金屬（Metallic）</option>
+          <option value="消光">消光（Matte）</option>
+          <option value="亮面漆">亮面漆（Classic）</option>
+          <option value="其他">其他（Util/Worn/Chameleon/Pearl）</option>
+        </select>
+        <button id="exportBtn" class="btn brand">匯出 JSON</button>
+      </div>
+      <div class="toolbar">
+        <button id="rgbPick" class="btn ghost small">從 RGB 過濾</button>
+        <button id="hexPick" class="btn ghost small">從 HEX 過濾</button>
+        <button id="reset" class="btn ghost small">重置</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <details>
+      <summary><b>📥 自行貼上完整色表（可從 alt:V / RAGE:MP / Fandom 複製）</b></summary>
+      <p class="hint">到 <a class="link" href="https://docs.altv.mp/gta/articles/vehicle/colors.html" target="_blank">alt:V Vehicle Colors</a> 或 <a class="link" href="https://wiki.rage.mp/wiki/Vehicle_Colors" target="_blank">RAGE:MP Vehicle Colors</a> 複製整段（含 id/名稱/HEX/RGB），貼進下方，按「解析並匯入」。</p>
+      <textarea id="paste" placeholder="把網頁上的色表整段貼在這裡……"></textarea>
+      <div class="row" style="margin-top:8px">
+        <button id="parse" class="btn brand">解析並匯入</button>
+        <span class="hint">支援直接貼表格文字；也可貼 JSON 陣列。</span>
+      </div>
+    </details>
+
+    <div id="grid" class="grid" aria-live="polite"></div>
+    <div id="empty" class="empty" hidden>沒有符合的顏色，調整條件再試試 👀</div>
+
+    <div class="footer">提示：點「匯出 JSON」可把目前色表存成 <code>gta5_colors.json</code>；卡片上的 HEX/RGB/ID 都能一鍵複製。</div>
+  </main>
+
+  <script>
+    // ——— 內建精簡色表（示例 + 常用白/黑/灰），完整色表請用「解析並匯入」匯入 ———
+    /**
+     * 欄位說明：
+     * id: 遊戲色號
+     * name: 類別 + 名稱
+     * hex: 以 HEX 為準；若缺值可用 rgb 推算
+     * rgb: 可選，若無將由 hex 計算
+     */
+    const BUILTIN = [
+      {id:0, name:'Metallic Black', hex:'#0d1116'},
+      {id:1, name:'Metallic Graphite Black', hex:'#1c1d21'},
+      {id:2, name:'Metallic Black Steel', hex:'#32383d'},
+      {id:3, name:'Metallic Dark Silver', hex:'#454b4f'},
+      {id:4, name:'Metallic Silver', hex:'#999da0'},
+      {id:5, name:'Metallic Blue Silver', hex:'#c2c4c6'},
+      {id:6, name:'Metallic Steel Gray', hex:'#979a97'},
+      {id:7, name:'Metallic Shadow Silver', hex:'#637380'},
+      {id:8, name:'Metallic Stone Silver', hex:'#63625c'},
+      {id:9, name:'Metallic Midnight Silver', hex:'#3c3f47'},
+      {id:10, name:'Metallic Gun Metal', hex:'#444e54'},
+      {id:11, name:'Metallic Anthracite Grey', hex:'#1d2129'},
+      {id:12, name:'Matte Black', hex:'#13181f'},
+      {id:13, name:'Matte Gray', hex:'#26282a'},
+      {id:14, name:'Matte Light Gray', hex:'#515554'},
+      {id:15, name:'Util Black', hex:'#151921'},
+      {id:16, name:'Util Black Poly', hex:'#1e2429'},
+      {id:17, name:'Util Dark Silver', hex:'#333a3c'},
+      {id:18, name:'Util Silver', hex:'#8c9095'},
+      {id:19, name:'Util Gun Metal', hex:'#39434d'},
+      {id:20, name:'Util Shadow Silver', hex:'#506272'},
+      {id:111, name:'Metallic White', hex:'#fefefe'}, // 常見的「白」
+      {id:112, name:'Metallic Frost White', hex:'#f1f2f1'},
+      {id:121, name:'Worn White', hex:'#f9fcf8'},
+      {id:122, name:'Worn Olive Army Green', hex:'#81844c'}
+    ];
+
+    // ——— 工具函式 ———
+    const $ = (q, n=document)=>n.querySelector(q);
+    const $$ = (q, n=document)=>Array.from(n.querySelectorAll(q));
+    const hexToRgb = (hex)=>{
+      if(!hex) return null; const h = hex.replace('#','');
+      if(h.length===3){const r=h[0]+h[0], g=h[1]+h[1], b=h[2]+h[2]; return [parseInt(r,16), parseInt(g,16), parseInt(b,16)];}
+      return [parseInt(h.slice(0,2),16), parseInt(h.slice(2,4),16), parseInt(h.slice(4,6),16)];
+    };
+    const rgbToHex = (r,g,b)=>'#'+[r,g,b].map(x=>x.toString(16).padStart(2,'0')).join('');
+    const copy = async (text)=>{try{await navigator.clipboard.writeText(text)}catch(e){}}
+    const guessGroup = (name)=>{
+      const k = name.toLowerCase();
+      if(k.includes('metallic')) return '金屬';
+      if(k.includes('matte')) return '消光';
+      if(k.includes('classic')) return '亮面漆';
+      if(k.includes('util')||k.includes('worn')||k.includes('chameleon')||k.includes('pearl')) return '其他';
+      return '';
+    }
+
+    // ——— 狀態 ———
+    let COLORS = [...BUILTIN];
+    let filtered = COLORS;
+
+    // 自動載入完整色表（alt:V），成功後覆蓋 COLORS
+    async function autoLoadAllColors(){
+      try{
+        const res = await fetch('https://docs.altv.mp/gta/articles/vehicle/colors.html', {mode:'cors'});
+        const html = await res.text();
+        if(html.includes('const colors')){
+          const start = html.indexOf('const colors');
+          const sub = html.slice(start, start + 200000);
+          const arrTxt = sub.slice(sub.indexOf('['), sub.indexOf(']')+1);
+          const arr = Function('return '+arrTxt)();
+          if(Array.isArray(arr) && arr.length>150){
+            COLORS = arr.map(o=>({id:Number(o.id), name:String(o.description||o.name||'').trim(), hex:String(o.hex||'').trim(), rgb:o.rgb||''})).sort((a,b)=>a.id-b.id);
+            qEl.value=''; groupEl.value=''; applyFilter();
+          }
+        }
+      }catch(e){ /* 忽略 CORS/網路錯誤，保留內建資料 */ }
+    }
+
+    // ——— UI 綁定 ———
+    const qEl = $('#q');
+    const groupEl = $('#group');
+    const gridEl = $('#grid');
+    const countEl = $('#count');
+    const emptyEl = $('#empty');
+
+    const applyFilter = ()=>{
+      const q = (qEl.value||'').trim().toLowerCase();
+      const g = groupEl.value;
+      filtered = COLORS.filter(c=>{
+        const hex = (c.hex||'').toLowerCase();
+        const rgbStr = c.rgb ? (Array.isArray(c.rgb)? c.rgb.join(','): c.rgb): '';
+        const name = c.name.toLowerCase();
+        const idStr = String(c.id);
+        const group = c.group || guessGroup(c.name);
+        const hit = !q || name.includes(q) || hex.includes(q) || idStr===q || rgbStr.replaceAll(' ','')===q.replaceAll(' ','');
+        const fit = !g || group===g;
+        return hit && fit;
+      });
+      render();
+    };
+
+    const render = ()=>{
+      gridEl.innerHTML = '';
+      filtered.forEach(c=>{
+        const rgb = c.rgb ? (Array.isArray(c.rgb)? c.rgb: c.rgb.split(',').map(x=>+x.trim())) : hexToRgb(c.hex);
+        const hex = c.hex || (rgb? rgbToHex(rgb[0],rgb[1],rgb[2]) : '#000000');
+        const card = document.createElement('div'); card.className='card';
+        const sw = document.createElement('div'); sw.className='swatch shine'; sw.style.background = hex;
+        const badge = document.createElement('div'); badge.className='badge'; badge.textContent = '#'+c.id;
+        sw.appendChild(badge);
+        const spec = document.createElement('div'); spec.className='spec';
+        const h3 = document.createElement('h3'); h3.innerHTML = `<span>${c.name}</span>`;
+        const meta = document.createElement('div'); meta.className='meta'; meta.textContent = (c.group||guessGroup(c.name)) || '—';
+
+        const row1 = document.createElement('div'); row1.className='row';
+        row1.innerHTML = `<span class="k">HEX</span><span class="v">${hex.toUpperCase()}</span>`;
+        const cp1 = document.createElement('div'); cp1.className='copy';
+        const b1 = document.createElement('button'); b1.textContent='複製'; b1.onclick=()=>copy(hex.toUpperCase()); cp1.appendChild(b1); row1.appendChild(cp1);
+
+        const row2 = document.createElement('div'); row2.className='row';
+        const rgbTxt = rgb? `${rgb[0]}, ${rgb[1]}, ${rgb[2]}`: '—';
+        row2.innerHTML = `<span class="k">RGB</span><span class="v">${rgbTxt}</span>`;
+        const cp2 = document.createElement('div'); cp2.className='copy';
+        const b2 = document.createElement('button'); b2.textContent='複製'; b2.onclick=()=>copy(rgbTxt); cp2.appendChild(b2); row2.appendChild(cp2);
+
+        const row3 = document.createElement('div'); row3.className='row';
+        row3.innerHTML = `<span class="k">ID</span><span class="v">${c.id}</span>`;
+        const cp3 = document.createElement('div'); cp3.className='copy';
+        const b3 = document.createElement('button'); b3.textContent='複製'; b3.onclick=()=>copy(String(c.id)); cp3.appendChild(b3); row3.appendChild(cp3);
+
+        const tags = document.createElement('div'); tags.className='tags';
+        const t1 = document.createElement('span'); t1.className='tag'; t1.textContent = (c.group||guessGroup(c.name))||'色系';
+        tags.appendChild(t1);
+
+        spec.appendChild(h3); spec.appendChild(meta);
+        spec.appendChild(row1); spec.appendChild(row2); spec.appendChild(row3); spec.appendChild(tags);
+        card.appendChild(sw); card.appendChild(spec);
+        gridEl.appendChild(card);
+      });
+      countEl.textContent = String(COLORS.length);
+      emptyEl.hidden = filtered.length>0;
+    };
+
+    qEl.addEventListener('input', applyFilter);
+    groupEl.addEventListener('change', applyFilter);
+    $('#reset').addEventListener('click', ()=>{qEl.value=''; groupEl.value=''; applyFilter()});
+
+    // 匯出 JSON
+    $('#exportBtn').addEventListener('click', ()=>{
+      const data = JSON.stringify(COLORS, null, 2);
+      const blob = new Blob([data], {type:'application/json'});
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download='gta5_colors.json'; a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href), 500);
+    });
+
+    // 顏色挑選器：輸入 RGB / HEX 後，篩選接近色
+    const ask = async (label, init='')=>{
+      const v = prompt(label, init); return v==null? '': v.trim();
+    }
+    $('#rgbPick').addEventListener('click', async ()=>{
+      const s = await ask('輸入 RGB（例：255,255,255）'); if(!s) return;
+      const m = s.match(/(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})/); if(!m) return alert('格式錯誤');
+      const target = [Math.min(255,+m[1]), Math.min(255,+m[2]), Math.min(255,+m[3])];
+      // 以距離過濾
+      filtered = COLORS.map(c=>{
+        const r = c.rgb? (Array.isArray(c.rgb)? c.rgb: c.rgb.split(',').map(x=>+x.trim())) : hexToRgb(c.hex);
+        const d = r? Math.hypot(r[0]-target[0], r[1]-target[1], r[2]-target[2]) : 1e9;
+        return {...c, _d:d};
+      }).sort((a,b)=>a._d-b._d).slice(0,50);
+      render();
+    });
+    $('#hexPick').addEventListener('click', async ()=>{
+      const h = await ask('輸入 HEX（例：#ffffff 或 ffffff）'); if(!h) return;
+      const rgb = hexToRgb(h);
+      if(!rgb) return alert('格式錯誤');
+      filtered = COLORS.map(c=>{
+        const r = c.rgb? (Array.isArray(c.rgb)? c.rgb: c.rgb.split(',').map(x=>+x.trim())) : hexToRgb(c.hex);
+        const d = r? Math.hypot(r[0]-rgb[0], r[1]-rgb[1], r[2]-rgb[2]) : 1e9;
+        return {...c, _d:d};
+      }).sort((a,b)=>a._d-b._d).slice(0,50);
+      render();
+    });
+
+    // 解析貼上的清單（支援 alt:V 陣列、RAGE 表格、Fandom 表格）
+    $('#parse').addEventListener('click', ()=>{
+      const txt = $('#paste').value.trim(); if(!txt) return;
+      try{
+        let arr = [];
+        // 嘗試 JSON
+        if(txt.startsWith('[')){
+          arr = JSON.parse(txt);
+        } else if(txt.includes('const colors') && txt.includes('[')){
+          // alt:V 頁面貼上：抽出陣列
+          const json = txt.split('[').slice(1).join('[').split(']');
+          json[json.length-1] = '';
+          const body = '[' + txt.substring(txt.indexOf('[')+1, txt.lastIndexOf(']')) + ']';
+          arr = Function('return '+body)();
+        } else {
+          // 嘗試以行解析（RAGE:MP 表格複製）
+          const lines = txt.split(/\r?\n/).map(s=>s.trim()).filter(Boolean);
+          for(const line of lines){
+            // 支援格式："0, Metallic Black, #0d1116" 或 "0 Metallic Black #0d1116" 等
+            const m = line.match(/^(\d{1,3})[^#\dA-Za-z]*([\w\s\-\/\(\)]+?)\s+(#?[0-9A-Fa-f]{6})/);
+            if(m){
+              const id=+m[1]; const name=m[2].trim(); let hex=m[3]; if(!hex.startsWith('#')) hex='#'+hex;
+              arr.push({id, name, hex});
+            }
+          }
+        }
+        if(!Array.isArray(arr) || !arr.length) throw new Error('解析失敗');
+        // 正規化
+        COLORS = arr.map(o=>({
+          id: Number(o.id ?? o.ID ?? o.code ?? o.index ?? 0),
+          name: String(o.name ?? o.description ?? o.desc ?? '').trim(),
+          hex: (o.hex || o.HEX || '').toString().startsWith('#') ? o.hex || o.HEX : (o.hex? '#'+o.hex : (o.HEX? '#'+o.HEX : (Array.isArray(o.rgb)? rgbToHex(...o.rgb) : (o.rgb? rgbToHex(...o.rgb.split(',').map(x=>+x.trim())) : '')))),
+          rgb: Array.isArray(o.rgb)? o.rgb : (o.rgb? o.rgb : '')
+        })).filter(x=>!Number.isNaN(x.id) && x.name);
+        if(!COLORS.length) throw new Error('沒有合法項目');
+        qEl.value=''; groupEl.value=''; applyFilter();
+      }catch(err){
+        alert('解析失敗：'+err.message+'\n可嘗試直接貼 alt:V 顏色陣列或 RAGE 表格文字');
+      }
+    });
+
+    // 初次渲染
+    applyFilter();
+    // 嘗試自動載入完整色表（若連線可用）
+    autoLoadAllColors();
+  </script>
+</body>
+</html>
